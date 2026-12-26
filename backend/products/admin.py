@@ -16,7 +16,8 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ["name", "category", "price", "stock", "status", "created_at"]
+    list_display = ["name", "category", "sort_order", "price", "stock", "status", "created_at"]
+    list_editable = ["sort_order"]
     list_filter = ["category", "status"]
     search_fields = ["name"]
     inlines = [SpecInline]

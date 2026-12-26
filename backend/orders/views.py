@@ -184,7 +184,11 @@ class OrderViewSet(
         product_ids = list({item.product_id for item in cart_items})
         spec_ids = list({item.spec_id for item in cart_items if item.spec_id})
 
-        locked_products = {p.pk: p for p in Product.objects.filter(pk__in=product_ids).select_for_update()}
+        # order_by() 清空商品默认排序（按分类排序含 JOIN），避免 select_for_update 锁到分类行
+        locked_products = {
+            p.pk: p
+            for p in Product.objects.filter(pk__in=product_ids).order_by().select_for_update()
+        }
         locked_specs = {s.pk: s for s in Spec.objects.filter(pk__in=spec_ids).select_for_update()}
 
         # 验证库存 & 计算总价

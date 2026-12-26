@@ -40,6 +40,7 @@ class Product(models.Model):
     status = models.CharField(
         max_length=8, choices=STATUS_CHOICES, default="on", verbose_name="状态",
     )
+    sort_order = models.IntegerField(default=999, verbose_name="排序")
 
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="创建时间")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="更新时间")
@@ -48,7 +49,10 @@ class Product(models.Model):
         db_table = "products"
         verbose_name = "商品"
         verbose_name_plural = verbose_name
-        ordering = ["-created_at"]
+        # 先按分类排序（分类 sort_order 小的在前，烘焙服务分类排在最后），
+        # 保证同一分类的商品相邻；同分类内再按商品 sort_order（数字越小越靠前），
+        # 最后按创建时间倒序兜底。
+        ordering = ["category__sort_order", "category_id", "sort_order", "-created_at"]
 
     def __str__(self):
         return self.name

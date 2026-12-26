@@ -1,6 +1,9 @@
 """商品模块 · 测试"""
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .models import Category, Product, Spec
@@ -37,6 +40,10 @@ class ProductModelTest(TestCase):
     def test_off_product_not_in_queryset(self):
         Product.objects.create(name="下架商品", category=self.cat, status="off")
         self.assertEqual(Product.objects.filter(status="on").count(), 0)
+
+    def test_default_sort_order(self):
+        p = Product.objects.create(name="默认排序商品", category=self.cat)
+        self.assertEqual(p.sort_order, 999)
 
 
 class ProductAPITest(TestCase):
@@ -103,3 +110,88 @@ class ProductAPITest(TestCase):
     def test_product_detail_404(self):
         resp = self.client.get(reverse("product-detail", args=[9999]))
         self.assertEqual(resp.status_code, 404)
+
+
+class ProductOrderingTest(TestCase):
+    """商品默认排序：按分类分组（服务类最后），同分类内按 sort_order、再按创建时间倒序"""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.bag = Category.objects.create(name="袋装咖啡豆", sort_order=1)
+        self.can = Category.objects.create(name="罐装咖啡豆", sort_order=2)
+        self.drip = Category.objects.create(name="挂耳咖啡", sort_order=5)
+        self.service = Category.objects.create(name="烘焙服务", sort_order=6)
+
+        # 故意以乱序创建，验证排序不依赖创建顺序
+        self.odm = Product.objects.create(
+            name="ODM打样", category=self.service, price=200.00, sort_order=2,
+        )
+        self.bag_a = Product.objects.create(
+            name="经典意式拼配", category=self.bag, price=109.00, sort_order=10,
+        )
+        self.drip_b = Product.objects.create(
+            name="巴西挂耳", category=self.drip, price=59.00, sort_order=20,
+        )
+        self.can_a = Product.objects.create(
+            name="意式拼配咖啡豆", category=self.can, price=59.00, sort_order=2,
+        )
+        self.drip_a = Product.objects.create(
+            name="耶加雪菲挂耳", category=self.drip, price=69.00, sort_order=10,
+        )
+        self.can_b = Product.objects.create(
+            name="曼特宁咖啡豆", category=self.can, price=69.00, sort_order=1,
+        )
+        self.roast = Product.objects.create(
+            name="咖啡烘焙", category=self.service, price=10.00, sort_order=1,
+        )
+        self.bag_b = Product.objects.create(
+            name="第二款袋装", category=self.bag, price=99.00, sort_order=20,
+        )
+
+    def _results(self, query=""):
+        resp = self.client.get(reverse("product-list") + query)
+        self.assertEqual(resp.status_code, 200)
+        return resp.json()["data"]["results"]
+
+    def test_default_order_groups_by_category(self):
+        names = [p["name"] for p in self._results()]
+        self.assertEqual(names, [
+            "经典意式拼配", "第二款袋装",
+            "曼特宁咖啡豆", "意式拼配咖啡豆",
+            "耶加雪菲挂耳", "巴西挂耳",
+            "咖啡烘焙", "ODM打样",
+        ])
+
+    def test_service_products_last(self):
+        names = [p["name"] for p in self._results()]
+        self.assertEqual(names[-2:], ["咖啡烘焙", "ODM打样"])
+
+    def test_same_category_adjacent(self):
+        results = self._results()
+        cat_blocks = []
+        for p in results:
+            if not cat_blocks or cat_blocks[-1] != p["category"]:
+                cat_blocks.append(p["category"])
+        # 同一分类在列表中只出现一次，即同分类商品全部相邻
+        self.assertEqual(len(cat_blocks), len(set(cat_blocks)))
+
+    def test_same_sort_order_falls_back_to_created_at_desc(self):
+        cat = Category.objects.create(name="同值分类", sort_order=9)
+        older = Product.objects.create(name="早建商品", category=cat, sort_order=999)
+        newer = Product.objects.create(name="新建商品", category=cat, sort_order=999)
+        Product.objects.filter(pk=older.pk).update(
+            created_at=timezone.now() - timedelta(days=1),
+        )
+        results = self._results(f"?category={cat.id}")
+        self.assertEqual([p["name"] for p in results], ["新建商品", "早建商品"])
+
+    def test_explicit_ordering_overrides_default(self):
+        prices = [float(p["price"]) for p in self._results("?ordering=price")]
+        self.assertEqual(prices, sorted(prices))
+        prices_desc = [float(p["price"]) for p in self._results("?ordering=-price")]
+        self.assertEqual(prices_desc, sorted(prices_desc, reverse=True))
+
+    def test_model_queryset_default_order(self):
+        names = list(Product.objects.values_list("name", flat=True))
+        self.assertEqual(names[:2], ["经典意式拼配", "第二款袋装"])
+        self.assertEqual(names[-2:], ["咖啡烘焙", "ODM打样"])

@@ -1,1 +1,5 @@
-{"navigationBarTitleText":"迈科咖啡"}
+{
+  "navigationBarTitleText": "迈科咖啡",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

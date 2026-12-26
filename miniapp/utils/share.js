@@ -19,7 +19,8 @@
  *   })
  */
 const DEFAULT_TITLE = '迈科咖啡 · 手工烘焙咖啡豆'
-const DEFAULT_IMAGE = '/images/banner-placeholder.png'
+// 分享卡片专用封面：5:4（500×400），内容居中，适配微信卡片 5:4 居中裁剪
+const DEFAULT_IMAGE = '/images/share-cover.png'
 const INDEX_PATH = '/pages/index/index'
 
 /** 开启当前页面的分享菜单：withTimeline 为 false 时仅开启「转发给朋友」 */

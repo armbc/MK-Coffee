@@ -1,4 +1,16 @@
+const share = require('../../utils/share')
+
 Page({
+  onShow() {
+    share.enableShareMenu()
+  },
+
+  /** 转发给朋友：门店页 */
+  onShareAppMessage: share.storeShare,
+
+  /** 分享到朋友圈：门店页 */
+  onShareTimeline: share.timelineStore,
+
   data: {
     latitude: 31.2990,       // 地图中心纬度
     longitude: 120.7290,     // 地图中心经度

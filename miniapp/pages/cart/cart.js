@@ -1,10 +1,13 @@
 import api from '../../utils/api'
 const app = getApp()
 const swipe = require('../../utils/swipe-tab').bind('/pages/cart/cart')
+const share = require('../../utils/share')
 
 Page({
   onSwipeStart: swipe.onSwipeStart,
   onSwipeEnd: swipe.onSwipeEnd,
+  /** 转发给朋友：购物车为私有页面，统一指向首页 */
+  onShareAppMessage: share.toIndex,
   data: {
     items: [],
     total: '0.00',
@@ -17,6 +20,7 @@ Page({
   },
 
   onShow() {
+    share.enableShareMenu(false)
     const dev = app.globalData.device
     if (dev) this.setData({ maxWidth: dev.maxWidth || 0 })
     this.fetchCart()

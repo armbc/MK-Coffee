@@ -8,6 +8,7 @@
  */
 const COMPANY = '苏州迈科咖啡有限公司'
 const CONTACT = 'mbc999@163.com'
+const share = require('../../utils/share')
 
 const DOCS = {
   user: {
@@ -198,11 +199,18 @@ const DOCS = {
 }
 
 Page({
+  /** 转发给朋友：协议页统一指向首页 */
+  onShareAppMessage: share.toIndex,
+
   data: {
     title: '',
     updated: '',
     intro: '',
     sections: [],
+  },
+
+  onShow() {
+    share.enableShareMenu(false)
   },
 
   onLoad(options) {

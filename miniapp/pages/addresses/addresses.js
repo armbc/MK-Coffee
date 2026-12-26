@@ -1,6 +1,10 @@
 import api from '../../utils/api'
+const share = require('../../utils/share')
 
 Page({
+  /** 转发给朋友：地址为私有页面，统一指向首页 */
+  onShareAppMessage: share.toIndex,
+
   data: {
     addresses: [],
     loading: true,
@@ -11,6 +15,7 @@ Page({
   },
 
   onShow() {
+    share.enableShareMenu(false)
     const token = getApp().globalData.token
     if (!token) {
       this.setData({ addresses: [], loading: false })

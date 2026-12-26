@@ -1,6 +1,7 @@
 import api from '../../utils/api'
 const app = getApp()
 const swipe = require('../../utils/swipe-tab').bind('/pages/order/order')
+const share = require('../../utils/share')
 
 const STATUS_TABS = [
   { key: '', label: '全部' },
@@ -22,6 +23,8 @@ const STATUS_MAP = {
 Page({
   onSwipeStart: swipe.onSwipeStart,
   onSwipeEnd: swipe.onSwipeEnd,
+  /** 转发给朋友：订单为私有页面，统一指向首页 */
+  onShareAppMessage: share.toIndex,
   data: {
     tabs: STATUS_TABS,
     activeTab: 0,
@@ -45,6 +48,7 @@ Page({
   },
 
   onShow() {
+    share.enableShareMenu(false)
     const token = getApp().globalData.token
     if (!token) {
       this.setData({ orders: [], filteredOrders: [], loading: false })

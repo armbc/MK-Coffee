@@ -3,8 +3,13 @@ const app = getApp()
 const swipe = require('../../utils/swipe-tab').bind('/pages/index/index')
 
 const agreement = require('../../utils/agreement')
+const share = require('../../utils/share')
 
 Page({
+  /** 转发给朋友 / 分享到朋友圈：首页 */
+  onShareAppMessage: share.toIndex,
+  onShareTimeline: share.timelineIndex,
+
   onSwipeStart: swipe.onSwipeStart,
   onSwipeEnd: swipe.onSwipeEnd,
   data: {
@@ -37,6 +42,10 @@ Page({
     this.setData({ agreed: agreement.isAccepted() })
     this.fetchCategories()
     this.fetchProducts()
+  },
+
+  onShow() {
+    share.enableShareMenu()
   },
 
   /** 底部提示条：「同意」即记录同意状态（正式的同意校验在登录前） */

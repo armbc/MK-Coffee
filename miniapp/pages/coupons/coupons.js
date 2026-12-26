@@ -1,6 +1,10 @@
 import api from '../../utils/api'
+const share = require('../../utils/share')
 
 Page({
+  /** 转发给朋友：优惠券为私有页面，统一指向首页 */
+  onShareAppMessage: share.toIndex,
+
   data: {
     activeTab: 0,
     coupons: [],      // 可领取
@@ -9,6 +13,7 @@ Page({
   },
 
   onShow() {
+    share.enableShareMenu(false)
     const token = wx.getStorageSync('token') || app.globalData.token
     if (!token) {
       this.setData({ coupons: [], myCoupons: [], loading: false })

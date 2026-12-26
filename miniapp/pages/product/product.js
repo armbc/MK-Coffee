@@ -1,5 +1,6 @@
 import api from '../../utils/api'
 const app = getApp()
+const share = require('../../utils/share')
 
 Page({
   data: {
@@ -23,7 +24,24 @@ Page({
         imageHeight: dev.isDesktop ? 600 : dev.isTablet ? 540 : 500,
       })
     }
-    if (opts.id) this.fetchDetail(opts.id)
+    if (opts && opts.id) {
+      this._productId = opts.id
+      this.fetchDetail(opts.id)
+    }
+  },
+
+  onShow() {
+    share.enableShareMenu()
+  },
+
+  /** 转发给朋友：当前商品（标题带价格，图片为空回退占位图） */
+  onShareAppMessage() {
+    return share.productShare(this.data.product, this._productId)
+  },
+
+  /** 分享到朋友圈：当前商品（朋友圈只认 query，不带 path） */
+  onShareTimeline() {
+    return share.timelineProduct(this.data.product, this._productId)
   },
 
   calcTotal() {
